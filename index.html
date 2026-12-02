@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YD ADDONS — Minecraft Bedrock Marketplace & Admin Studio</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono for technical/version badges -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#050806',
+            voidblack: '#080d0a',
+            emeraldforge: '#10b981',
+            creeper: '#16a34a',
+            deepmoss: '#064e3b',
+          },
+          boxShadow: {
+            emeraldGlow: '0 0 28px rgba(16, 185, 129, 0.22)',
+            emeraldStrong: '0 0 38px rgba(34, 197, 94, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom voxel/gaming aesthetics, glassmorphism, and subtle grid background */
+    :root {
+      --bg-base: #050806;
+      --glass-bg: rgba(10, 20, 14, 0.72);
+      --glass-border: rgba(16, 185, 129, 0.2);
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: #f0fdf4;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 18%, rgba(6, 78, 59, 0.28), transparent 42%),
+        linear-gradient(to right, rgba(16, 185, 129, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(16, 185, 129, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    /* Glassmorphism panels */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 1rem;
+    }
+
+    .glass-card {
+      background: linear-gradient(165deg, rgba(14, 30, 20, 0.8) 0%, rgba(5, 8, 6, 0.92) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(16, 185, 129, 0.18);
+      border-radius: 1rem;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.24s ease,
+                  box-shadow 0.24s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(16, 185, 129, 0.5);
+      box-shadow: 0 14px 34px -10px rgba(16, 185, 129, 0.25);
+    }
+
+    /* Pixel bevel accents for voxel/Minecraft feel */
+    .voxel-badge {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #064e3b 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 20px -4px rgba(16, 185, 129, 0.42);
+      transition: all 0.2s ease;
+    }
+
+    .btn-emerald:hover {
+      background: linear-gradient(135deg, #34d399 0%, #047857 100%);
+      transform: translateY(-1px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 10px 24px -4px rgba(16, 185, 129, 0.55);
+    }
+
+    .btn-emerald:active {
+      transform: translateY(1px);
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .animate-pulse-soft {
+      animation: pulseSoft 2s infinite;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #050806;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #064e3b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast / Status Banner Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 glass-panel rounded-none border-x-0 border-t-0 border-emerald-500/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
+
+        <!-- Custom Pixel/Voxel YD ADDONS Logo -->
+        <button id="brand-logo-btn" type="button" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-deepmoss/80 border border-emerald-400/40 flex items-center justify-center shadow-emeraldGlow group-hover:scale-105 transition-transform">
+            <!-- Isometric Voxel Grass/Emerald Cube SVG -->
+            <svg viewBox="0 0 32 32" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Top face -->
+              <polygon points="16,3 28,9.5 16,16 4,9.5" fill="#34d399" />
+              <polygon points="16,6 23,9.8 16,13.6 9,9.8" fill="#a7f3d0" opacity="0.55" />
+              <!-- Left face -->
+              <polygon points="4,9.5 16,16 16,29 4,22.5" fill="#10b981" />
+              <!-- Lower band on left face -->
+              <polygon points="4,17.5 16,24 16,29 4,22.5" fill="#064e3b" />
+              <!-- Right face -->
+              <polygon points="28,9.5 16,16 16,29 28,22.5" fill="#059669" />
+              <polygon points="28,17.5 16,24 16,29 28,22.5" fill="#022c22" />
+              <!-- Pixel highlights -->
+              <rect x="7" y="13" width="2" height="2" fill="#d1fae5" opacity="0.75" />
+              <rect x="20" y="16" width="2" height="2" fill="#34d399" opacity="0.65" />
+            </svg>
+            <span class="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-obsidian"></span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-lg sm:text-xl font-black tracking-wider text-white">
+                YD <span class="text-emerald-400">ADDONS</span>
+              </span>
+              <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Bedrock
+              </span>
+            </div>
+            <p class="text-[11px] text-emerald-200/60 hidden sm:block">Minecraft Bedrock Addons, Packs & Worlds</p>
+          </div>
+        </button>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav class="hidden lg:flex items-center gap-1 bg-obsidian/75 p-1.5 rounded-xl border border-emerald-500/15" aria-label="Primary Navigation">
+          <button data-nav="home" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Home</button>
+          <button data-nav="marketplace" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Addon Marketplace</button>
+          <button data-nav="resource" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Resource Packs</button>
+          <button data-nav="behavior" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Behavior Packs</button>
+          <button data-nav="worlds" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Worlds</button>
+        </nav>
+
+        <!-- Right Actions: Admin Studio Button + Mobile Menu Toggle -->
+        <div class="flex items-center gap-2">
+          <button id="nav-admin-btn" data-nav="admin" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9.5-3.5-1-7-4.5-7-9.5V7l7-4z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12l1.8 1.8 3.4-3.6" />
+            </svg>
+            <span>Admin Dashboard</span>
+            <span id="admin-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-soft" title="Admin Studio Ready"></span>
+          </button>
+
+          <button id="mobile-menu-btn" type="button" class="lg:hidden p-2.5 rounded-xl bg-deepmoss/60 border border-emerald-500/25 text-emerald-200 hover:bg-deepmoss/90" aria-label="Toggle Menu">
+            <svg id="menu-open-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <svg id="menu-close-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <div id="mobile-nav-drawer" class="lg:hidden hidden pb-4 pt-2 border-t border-emerald-500/15">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button data-nav="home" class="nav-tab px-3 py-2.5 rounded-xl text-sm font-semibold text-left transition-all">Home</button>
+          <button data-nav="marketplace" class="nav-tab px-3 py-2.5 rounded-xl text-sm font-semibold text-left transition-all">Addon Marketplace</button>
+          <button data-nav="resource" class="nav-tab px-3 py-2.5 rounded-xl text-sm font-semibold text-left transition-all">Resource Packs</button>
+          <button data-nav="behavior" class="nav-tab px-3 py-2.5 rounded-xl text-sm font-semibold text-left transition-all">Behavior Packs</button>
+          <button data-nav="worlds" class="nav-tab px-3 py-2.5 rounded-xl text-sm font-semibold text-left transition-all">Worlds</button>
+          <button data-nav="admin" class="nav-tab px-3 py-2.5 rounded-xl text-sm font-bold text-left transition-all">Admin Studio</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8">
+
+    <!-- ==================== VIEW 1: STOREFRONT (HOME / MARKETPLACE / CATEGORIES) ==================== -->
+    <section id="storefront-view" class="space-y-8">
+
+      <!-- Hero Banner (Shown prominently on Home) -->
+      <div id="hero-banner" class="glass-panel relative overflow-hidden p-6 sm:p-10 border-emerald-400/25">
+        <!-- Decorative emerald glow orbs -->
+        <div class="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-deepmoss/50 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-8 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>Bedrock Edition 1.21+ Ready • .MCADDON .MCPACK .MCWORLD .ZIP</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.1]">
+              Upgrade Your Bedrock World with <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-emerald-400 to-teal-300">YD Addons</span>
+            </h1>
+
+            <p class="text-sm sm:text-base text-emerald-100/75 max-w-2xl leading-relaxed">
+              Browse resource packs, behavior packs, and custom adventure worlds built for Android, iOS, Windows, and Console Bedrock players. Sign in to the Admin Dashboard as <span class="font-mono text-emerald-300">neathheng8@gmail.com</span> to upload new packs.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button id="hero-explore-btn" type="button" class="btn-emerald px-5 py-3 rounded-xl text-sm font-bold text-white flex items-center gap-2">
+                <span>Browse Marketplace</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+              <button id="hero-admin-btn" type="button" class="px-5 py-3 rounded-xl text-sm font-semibold bg-deepmoss/60 hover:bg-deepmoss text-emerald-200 border border-emerald-500/30 transition-colors">
+                Open Admin Dashboard
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Stats Card -->
+          <div class="lg:col-span-4 grid grid-cols-2 gap-3.5">
+            <div class="glass-panel p-4 bg-obsidian/75 border-emerald-500/20">
+              <p class="text-xs text-emerald-200/60 font-medium">Published Addons</p>
+              <p id="stat-published-count" class="text-2xl sm:text-3xl font-black text-white mt-1 font-mono">0</p>
+              <p class="text-[11px] text-emerald-400 mt-1">Live Catalog</p>
+            </div>
+            <div class="glass-panel p-4 bg-obsidian/75 border-emerald-500/20">
+              <p class="text-xs text-emerald-200/60 font-medium">Total Downloads</p>
+              <p id="stat-total-downloads" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1 font-mono">0</p>
+              <p class="text-[11px] text-emerald-200/50 mt-1">Live counter</p>
+            </div>
+            <div class="glass-panel p-4 bg-obsidian/75 border-emerald-500/20 col-span-2 flex items-center justify-between">
+              <div>
+                <p class="text-xs text-emerald-200/60 font-medium">Supported Formats</p>
+                <p class="text-xs sm:text-sm font-bold text-white font-mono mt-0.5">.MCADDON • .MCPACK • .MCWORLD • .ZIP</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-mono font-bold">1.21.x</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Category Filter Bar -->
+      <div class="glass-panel p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row gap-3.5 items-stretch md:items-center justify-between">
+          <!-- Search Input -->
+          <div class="relative flex-1">
+            <svg class="w-5 h-5 text-emerald-400/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search addons, resource packs, behavior packs, worlds, or Bedrock versions..."
+              class="w-full pl-11 pr-10 py-3 rounded-xl bg-obsidian/90 border border-emerald-500/25 text-sm text-white placeholder-emerald-200/40 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+            />
+            <button id="clear-search-btn" type="button" title="Clear search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-emerald-300/60 hover:text-emerald-200 text-xs font-bold px-1.5 py-0.5 rounded">
+              ✕
+            </button>
+          </div>
+
+          <!-- Sort Selector -->
+          <div class="flex items-center gap-2">
+            <label for="sort-select" class="text-xs font-semibold text-emerald-200/70 whitespace-nowrap">Sort by:</label>
+            <select id="sort-select" class="px-3.5 py-3 rounded-xl bg-obsidian/90 border border-emerald-500/25 text-sm font-medium text-emerald-100 focus:outline-none focus:border-emerald-400">
+              <option value="latest">Latest Releases</option>
+              <option value="popular">Most Popular</option>
+              <option value="name">Name (A–Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div class="flex flex-wrap items-center gap-2 pt-1" role="group" aria-label="Category Filters">
+          <button data-category="all" class="filter-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all">All Categories</button>
+          <button data-category="Behavior Pack" class="filter-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all">Behavior Packs</button>
+          <button data-category="Resource Pack" class="filter-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all">Resource Packs</button>
+          <button data-category="World" class="filter-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all">Worlds</button>
+        </div>
+      </div>
+
+      <!-- Home Split Sections: Latest Addons & Popular Addons (Shown when on 'home' with no active search/filter) -->
+      <div id="home-curated-sections" class="space-y-10">
+        <!-- Latest Addons -->
+        <section aria-labelledby="latest-heading">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-6 rounded-full bg-emerald-400"></span>
+              <h2 id="latest-heading" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Latest Addons</h2>
+            </div>
+            <button id="see-all-latest-btn" type="button" class="text-xs sm:text-sm font-semibold text-emerald-400 hover:text-emerald-300 transition-colors">
+              View Marketplace →
+            </button>
+          </div>
+          <div id="latest-addons-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+          <div id="latest-empty-state" class="hidden glass-panel p-8 text-center space-y-3">
+            <p class="text-sm sm:text-base font-bold text-white">No Latest Addons Yet</p>
+            <p class="text-xs sm:text-sm text-emerald-200/60 max-w-md mx-auto">
+              The catalog currently has 0 mods. Open the Admin Dashboard and sign in as <span class="font-mono text-emerald-300">neathheng8@gmail.com</span> to upload your first Bedrock addon.
+            </p>
+            <button type="button" data-open-admin class="btn-emerald px-4 py-2.5 rounded-xl text-xs font-bold text-white">
+              Go to Admin Dashboard
+            </button>
+          </div>
+        </section>
+
+        <!-- Popular Addons -->
+        <section aria-labelledby="popular-heading">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-6 rounded-full bg-emerald-500"></span>
+              <h2 id="popular-heading" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Popular Addons</h2>
+            </div>
+            <span class="text-xs font-mono text-emerald-300/70 bg-deepmoss/70 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+              Top Downloads
+            </span>
+          </div>
+          <div id="popular-addons-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+          <div id="popular-empty-state" class="hidden glass-panel p-8 text-center space-y-3">
+            <p class="text-sm sm:text-base font-bold text-white">No Popular Addons Yet</p>
+            <p class="text-xs sm:text-sm text-emerald-200/60 max-w-md mx-auto">
+              No published mods are available yet. Once mods are uploaded and published in the Admin Dashboard, top-downloaded items will appear here.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Filtered / Marketplace Grid (Shown for Addon Marketplace, Resource Packs, Behavior Packs, Worlds, or Search) -->
+      <section id="filtered-catalog-section" class="hidden space-y-4" aria-labelledby="catalog-heading">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-6 rounded-full bg-emerald-400"></span>
+            <h2 id="catalog-heading" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Addon Marketplace</h2>
+          </div>
+          <p id="catalog-result-count" class="text-xs sm:text-sm font-mono text-emerald-300/80"></p>
+        </div>
+        <div id="catalog-addons-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+        <!-- Empty State -->
+        <div id="empty-catalog-state" class="hidden glass-panel p-10 text-center space-y-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-deepmoss border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xl font-mono">
+            0
+          </div>
+          <h3 class="text-lg font-bold text-white">No mods found in this view</h3>
+          <p id="empty-catalog-subtext" class="text-sm text-emerald-200/60 max-w-md mx-auto">
+            All mods are currently cleared. Use the Admin Dashboard to upload new addons, or reset active filters.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <button id="reset-filters-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-deepmoss/70 hover:bg-deepmoss text-emerald-200 border border-emerald-500/30">
+              Reset Filters
+            </button>
+            <button type="button" data-open-admin class="btn-emerald px-4 py-2.5 rounded-xl text-xs font-bold text-white">
+              Upload in Admin Dashboard
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </section>
+
+    <!-- ==================== VIEW 2: ADMIN DASHBOARD ==================== -->
+    <section id="admin-view" class="hidden space-y-7">
+
+      <!-- Admin Header & Auth Guard Card -->
+      <div class="glass-panel p-5 sm:p-7 border-emerald-400/25">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-mono font-bold">
+              <span>ADMIN ACCESS CONTROL</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white">YD Addons Studio & Uploader</h2>
+            <p class="text-xs sm:text-sm text-emerald-200/70">
+              Restricted to authorized administrator: <span class="font-mono text-emerald-300 font-semibold">neathheng8@gmail.com</span>
+            </p>
+          </div>
+
+          <!-- Session Status & Quick Sign-in / Sign-out -->
+          <div id="admin-session-controls" class="flex flex-wrap items-center gap-2.5">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+
+        <!-- Email Login / Register & Strict Verification Panel (Shown when not logged in as verified admin) -->
+        <div id="admin-locked-panel" class="mt-6 p-5 sm:p-6 rounded-2xl bg-obsidian/90 border border-emerald-500/25 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-500/15 pb-4">
+            <div class="flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base sm:text-lg font-bold text-white">ចូលប្រើ / ចុះឈ្មោះដោយ Email (Email Login & Register)</h3>
+                  <span id="auth-verification-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-500/15 text-amber-200 border border-amber-400/35">
+                    មិនទាន់ Verify Email
+                  </span>
+                </div>
+                <p class="text-xs sm:text-sm text-emerald-100/70">
+                  ត្រូវ Verify Email (លេខកូដ 6 ខ្ទង់) ជាមុនសិនទើបអាចចូលបាន។ Admin Upload/Delete សម្រាប់តែ <span class="font-mono text-emerald-300">neathheng8@gmail.com</span> ដែល Verify រួចប៉ុណ្ណោះ។
+                </p>
+              </div>
+            </div>
+
+            <!-- Mode Switcher: Login vs Register -->
+            <div class="inline-flex rounded-xl bg-voidblack p-1 border border-emerald-500/25 self-start sm:self-center shrink-0">
+              <button id="auth-tab-login" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition-all">
+                ចូលគណនី (Login)
+              </button>
+              <button id="auth-tab-register" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-200/70 hover:text-white border border-transparent transition-all">
+                ចុះឈ្មោះ (Register)
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 1A: Email Login Form -->
+          <form id="admin-login-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+            <div class="sm:col-span-5">
+              <label for="admin-email-input" class="block text-xs font-semibold text-emerald-200/80 mb-1">អាសយដ្ឋាន Email *</label>
+              <input
+                id="admin-email-input"
+                type="email"
+                required
+                placeholder="បញ្ចូល Email របស់អ្នក..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-voidblack border border-emerald-500/30 text-sm text-white placeholder-emerald-200/35 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+            <div class="sm:col-span-4">
+              <label for="admin-password-input" class="block text-xs font-semibold text-emerald-200/80 mb-1">ពាក្យសម្ងាត់ (Password) *</label>
+              <input
+                id="admin-password-input"
+                type="password"
+                required
+                minlength="6"
+                placeholder="យ៉ាងហោចណាស់ 6 តួអក្សរ"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-voidblack border border-emerald-500/30 text-sm text-white placeholder-emerald-200/35 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+            <div class="sm:col-span-3 flex items-end">
+              <button type="submit" class="w-full btn-emerald px-4 py-2.5 rounded-xl text-sm font-bold text-white">
+                ចូលគណនី (Login)
+              </button>
+            </div>
+          </form>
+
+          <!-- Step 1B: Email Register Form (Hidden by default) -->
+          <form id="admin-register-form" class="hidden grid-cols-1 sm:grid-cols-12 gap-3.5">
+            <div class="sm:col-span-3">
+              <label for="register-name-input" class="block text-xs font-semibold text-emerald-200/80 mb-1">ឈ្មោះគណនី</label>
+              <input
+                id="register-name-input"
+                type="text"
+                placeholder="ឧ. Bedrock Player"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-voidblack border border-emerald-500/30 text-sm text-white placeholder-emerald-200/35 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+            <div class="sm:col-span-4">
+              <label for="register-email-input" class="block text-xs font-semibold text-emerald-200/80 mb-1">អាសយដ្ឋាន Email *</label>
+              <input
+                id="register-email-input"
+                type="email"
+                required
+                placeholder="name@example.com"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-voidblack border border-emerald-500/30 text-sm text-white placeholder-emerald-200/35 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+            <div class="sm:col-span-3">
+              <label for="register-password-input" class="block text-xs font-semibold text-emerald-200/80 mb-1">បង្កើត Password *</label>
+              <input
+                id="register-password-input"
+                type="password"
+                required
+                minlength="6"
+                placeholder="យ៉ាងហោចណាស់ 6 តួអក្សរ"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-voidblack border border-emerald-500/30 text-sm text-white placeholder-emerald-200/35 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+            <div class="sm:col-span-2 flex items-end">
+              <button type="submit" class="w-full btn-emerald px-3.5 py-2.5 rounded-xl text-sm font-bold text-white">
+                ចុះឈ្មោះ
+              </button>
+            </div>
+          </form>
+
+          <!-- Active Non-Admin Member Banner (Can browse & download, cannot upload/delete) -->
+          <div id="verified-member-banner" class="hidden p-4 rounded-2xl bg-emerald-950/50 border border-emerald-400/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <p class="text-sm font-bold text-emerald-300">
+                ✓ បានចូលគណនី (<span id="member-session-email" class="font-mono"></span>)
+              </p>
+              <p class="text-xs text-emerald-100/75">
+                អ្នកអាចទាញយក Addons ទាំងអស់បាន។ មុខងារ Upload / Edit / Delete Mod សម្រាប់តែ <span class="font-mono text-emerald-300">neathheng8@gmail.com</span> ប៉ុណ្ណោះ។
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="member-browse-btn" type="button" class="btn-emerald px-4 py-2 rounded-xl text-xs font-bold text-white">
+                ទៅកាន់ Marketplace
+              </button>
+              <button id="member-signout-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-obsidian text-emerald-200 border border-emerald-500/30">
+                ចាកចេញ (Sign Out)
+              </button>
+            </div>
+          </div>
+
+          <div id="admin-auth-error" class="hidden p-3 rounded-xl bg-red-950/70 border border-red-500/40 text-xs sm:text-sm text-red-200 font-medium"></div>
+        </div>
+      </div>
+
+      <!-- Authorized Admin Workspace (Visible ONLY when logged in AND emailVerified === true AND email === neathheng8@gmail.com) -->
+      <div id="admin-workspace" class="hidden space-y-7">
+
+        <!-- Admin KPI Summary Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="glass-panel p-4">
+            <p class="text-xs text-emerald-200/60">Total Mods</p>
+            <p id="admin-kpi-total" class="text-2xl font-black text-white font-mono mt-1">0</p>
+          </div>
+          <div class="glass-panel p-4">
+            <p class="text-xs text-emerald-200/60">Published Live</p>
+            <p id="admin-kpi-published" class="text-2xl font-black text-emerald-400 font-mono mt-1">0</p>
+          </div>
+          <div class="glass-panel p-4">
+            <p class="text-xs text-emerald-200/60">Draft / Hidden</p>
+            <p id="admin-kpi-drafts" class="text-2xl font-black text-amber-300 font-mono mt-1">0</p>
+          </div>
+          <div class="glass-panel p-4">
+            <p class="text-xs text-emerald-200/60">Total Downloads</p>
+            <p id="admin-kpi-downloads" class="text-2xl font-black text-emerald-400 font-mono mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- Upload / Create Addon Form -->
+        <div class="glass-panel p-5 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/15 pb-4">
+            <div>
+              <h3 class="text-lg sm:text-xl font-extrabold text-white">Upload New Bedrock Addon</h3>
+              <p class="text-xs text-emerald-200/65 mt-0.5">Upload a cover image and pack file (.mcaddon, .mcpack, .mcworld, .zip) or external download URL.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-mono">
+              neathheng8@gmail.com
+            </span>
+          </div>
+
+          <form id="admin-upload-form" class="space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Addon Name -->
+              <div>
+                <label for="upload-name" class="block text-xs font-bold uppercase tracking-wider text-emerald-200/80 mb-1.5">
+                  Addon Name *
+                </label>
+                <input
+                  id="upload-name"
+                  type="text"
+                  required
+                  placeholder="e.g., Verdant Shaders Ultra"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/25 text-sm text-white placeholder-emerald-200/35 focus:outline-none focus:border-emerald-400"
+                />
+              </div>
+
+              <!-- Category -->
+              <div>
+                <label for="upload-category" class="block text-xs font-bold uppercase tracking-wider text-emerald-200/80 mb-1.5">
+                  Category *
+                </label>
+                <select
+                  id="upload-category"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/25 text-sm text-white focus:outline-none focus:border-emerald-400"
+                >
+                  <option value="Behavior Pack">Behavior Pack</option>
+                  <option value="Resource Pack">Resource Pack</option>
+                  <option value="World">World</option>
+                </select>
+              </div>
+
+              <!-- Minecraft Bedrock Version -->
+              <div>
+                <label for="upload-version" class="block text-xs font-bold uppercase tracking-wider text-emerald-200/80 mb-1.5">
+                  Minecraft Bedrock Version *
+                </label>
+                <input
+                  id="upload-version"
+                  type="text"
+                  required
+                  value="1.21.50+"
+                  placeholder="e.g., 1.21.50+"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/25 text-sm font-mono text-white focus:outline-none focus:border-emerald-400"
+                />
+              </div>
+
+              <!-- File Hosting Link (Download URL) -->
+              <div>
+                <label for="upload-external-url" class="block text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1.5">
+                  File Hosting Link (លីង Hosting File)
+                </label>
+                <input
+                  id="upload-external-url"
+                  type="url"
+                  placeholder="https://www.mediafire.com/... or https://drive.google.com/..."
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/35 text-sm text-white placeholder-emerald-200/35 focus:outline-none focus:border-emerald-400"
+                />
+                <div id="hosting-link-preview" class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-200/60">
+                  <span>Supports MediaFire, Google Drive, Dropbox, GitHub, Mega, OneDrive, Direct URL</span>
+                  <span id="hosting-host-badge" class="hidden px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 font-mono text-emerald-300 font-bold"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div>
+              <label for="upload-description" class="block text-xs font-bold uppercase tracking-wider text-emerald-200/80 mb-1.5">
+                Description *
+              </label>
+              <textarea
+                id="upload-description"
+                rows="3"
+                required
+                placeholder="Describe key features, performance notes, and compatibility..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/25 text-sm text-white placeholder-emerald-200/35 focus:outline-none focus:border-emerald-400"
+              ></textarea>
+            </div>
+
+            <!-- File Pickers: Cover Image/Video & Bedrock Pack File -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-obsidian/80 border border-dashed border-emerald-500/35 space-y-2">
+                <label for="upload-cover-file" class="block text-xs font-bold uppercase tracking-wider text-emerald-300">
+                  Upload Cover Image or Video (រូបភាព / វីដេអូ)
+                </label>
+                <input
+                  id="upload-cover-file"
+                  type="file"
+                  accept="image/*,video/mp4,video/webm,video/quicktime"
+                  class="block w-full text-xs text-emerald-100/80 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-500/20 file:text-emerald-300 hover:file:bg-emerald-500/30 cursor-pointer"
+                />
+                <p id="cover-file-label" class="text-[11px] text-emerald-200/50 font-mono truncate">
+                  Default: Auto-generated voxel cover art (Supports Image & Video)
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-obsidian/80 border border-dashed border-emerald-500/35 space-y-2">
+                <label for="upload-pack-file" class="block text-xs font-bold uppercase tracking-wider text-emerald-300">
+                  Addon File (.mcaddon, .mcpack, .mcworld, .zip)
+                </label>
+                <input
+                  id="upload-pack-file"
+                  type="file"
+                  accept=".mcaddon,.mcpack,.mcworld,.zip,application/zip"
+                  class="block w-full text-xs text-emerald-100/80 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-500/20 file:text-emerald-300 hover:file:bg-emerald-500/30 cursor-pointer"
+                />
+                <p id="pack-file-label" class="text-[11px] text-emerald-200/50 font-mono truncate">
+                  Optional if External Download URL is provided
+                </p>
+              </div>
+            </div>
+
+            <!-- Publish Immediately Toggle -->
+            <div class="flex items-center justify-between pt-1">
+              <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                <input id="upload-publish-checkbox" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-500" />
+                <span class="text-sm font-medium text-emerald-100">Publish immediately to YD Addons Storefront</span>
+              </label>
+            </div>
+
+            <!-- Upload Progress Bar -->
+            <div id="upload-progress-wrapper" class="hidden p-4 rounded-xl bg-obsidian border border-emerald-500/30 space-y-2">
+              <div class="flex items-center justify-between text-xs font-mono">
+                <span id="upload-progress-status" class="text-emerald-300 font-semibold">Uploading files...</span>
+                <span id="upload-progress-percent" class="text-white font-bold">0%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-deepmoss overflow-hidden">
+                <div id="upload-progress-bar" class="h-full w-0 bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all duration-150"></div>
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="flex justify-end">
+              <button id="submit-upload-btn" type="submit" class="btn-emerald px-6 py-3 rounded-xl text-sm font-extrabold text-white flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span>Upload & Save Addon</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Addon Management Table & Bulk Delete All Mods -->
+        <div class="glass-panel p-5 sm:p-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg sm:text-xl font-extrabold text-white">Manage Mods & Download Stats</h3>
+              <p class="text-xs text-emerald-200/65">Toggle Published/Draft status, edit details, remove individual mods, or delete all mods at once.</p>
+            </div>
+            <button
+              id="delete-all-mods-btn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold bg-red-950/75 hover:bg-red-900 text-red-200 border border-red-500/40 transition-colors flex items-center gap-1.5"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span>Delete All Mods</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[680px]">
+              <thead>
+                <tr class="border-b border-emerald-500/20 text-[11px] font-mono uppercase tracking-wider text-emerald-300/75">
+                  <th class="py-3 px-3">Addon</th>
+                  <th class="py-3 px-3">Category</th>
+                  <th class="py-3 px-3">Version</th>
+                  <th class="py-3 px-3">Downloads</th>
+                  <th class="py-3 px-3">Status</th>
+                  <th class="py-3 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-addons-tbody" class="divide-y divide-emerald-500/10 text-sm">
+                <!-- Populated dynamically by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Admin Empty State -->
+          <div id="admin-empty-table-state" class="hidden p-8 rounded-xl bg-obsidian/70 border border-emerald-500/15 text-center space-y-1.5">
+            <p class="text-sm font-bold text-white">No mods in catalog (0 mods)</p>
+            <p class="text-xs text-emerald-200/60">Use the "Upload New Bedrock Addon" form above to add a mod.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Edit Addon Modal (Admin) -->
+  <div id="edit-addon-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-lg p-6 space-y-4 border-emerald-400/35">
+      <div class="flex items-center justify-between border-b border-emerald-500/15 pb-3">
+        <h3 class="text-lg font-extrabold text-white">Edit Addon Metadata</h3>
+        <button id="close-edit-modal-btn" type="button" class="text-emerald-300/70 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+      <form id="edit-addon-form" class="space-y-4">
+        <input type="hidden" id="edit-addon-id" />
+        <div>
+          <label for="edit-addon-name" class="block text-xs font-bold uppercase text-emerald-200/80 mb-1">Addon Name</label>
+          <input id="edit-addon-name" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/30 text-sm text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="edit-addon-category" class="block text-xs font-bold uppercase text-emerald-200/80 mb-1">Category</label>
+            <select id="edit-addon-category" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/30 text-sm text-white focus:outline-none focus:border-emerald-400">
+              <option value="Behavior Pack">Behavior Pack</option>
+              <option value="Resource Pack">Resource Pack</option>
+              <option value="World">World</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-addon-version" class="block text-xs font-bold uppercase text-emerald-200/80 mb-1">Bedrock Version</label>
+            <input id="edit-addon-version" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/30 text-sm font-mono text-white focus:outline-none focus:border-emerald-400" />
+          </div>
+        </div>
+        <div>
+          <label for="edit-addon-description" class="block text-xs font-bold uppercase text-emerald-200/80 mb-1">Description</label>
+          <textarea id="edit-addon-description" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/30 text-sm text-white focus:outline-none focus:border-emerald-400"></textarea>
+        </div>
+        <div>
+          <label for="edit-addon-external-url" class="block text-xs font-bold uppercase text-emerald-300 mb-1">File Hosting Link (លីង Hosting File)</label>
+          <input id="edit-addon-external-url" type="url" placeholder="https://www.mediafire.com/... or direct file URL" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/30 text-sm text-white placeholder-emerald-200/35 focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button id="cancel-edit-modal-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-deepmoss/70 text-emerald-200 border border-emerald-500/25">
+            Cancel
+          </button>
+          <button type="submit" class="btn-emerald px-5 py-2 rounded-xl text-xs font-bold text-white">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="glass-panel rounded-none border-x-0 border-b-0 border-emerald-500/15 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-emerald-200/60">
+      <div class="flex items-center gap-2">
+        <span class="font-black text-white tracking-wider">YD <span class="text-emerald-400">ADDONS</span></span>
+        <span>•</span>
+        <span>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span>
+      </div>
+      <div class="font-mono text-emerald-300/75">
+        Interactive Live Preview • Bedrock 1.21+
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * YD ADDONS — Interactive Marketplace & Admin Dashboard Preview
+     * Starts with zero mods by default so the marketplace and admin table begin empty,
+     * with full upload, edit, publish/unpublish, single delete, and Delete All Mods actions.
+     */
+    (function () {
+      const AUTHORIZED_ADMIN_EMAIL = 'neathheng8@gmail.com';
+      const STORAGE_KEY_ADDONS = 'yd_addons_preview_items_v2';
+      const STORAGE_KEY_SESSION = 'yd_addons_preview_session_v3';
+      const STORAGE_KEY_USERS = 'yd_addons_preview_users_v1';
+      const WINDOW_NAME_PREFIX = 'YD_ADDONS_STATE_V1:';
+      let lastStoragePersistOk = true;
+
+      // Clean up legacy starter & unverified session keys
+      try {
+        localStorage.removeItem('yd_addons_preview_items_v1');
+        localStorage.removeItem('yd_addons_preview_session_v2');
+      } catch {
+        // Ignore storage access errors
+      }
+
+      // Helper to generate clean SVG data-URI voxel cover art for uploaded mods
+      function makeCoverSvg(title, badgeText, primaryHex, secondaryHex, accentHex) {
+        const safeTitle = String(title).slice(0, 26);
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+            <defs>
+              <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="${primaryHex}"/>
+                <stop offset="100%" stop-color="${secondaryHex}"/>
+              </linearGradient>
+              <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                <path d="M 32 0 L 0 0 0 32" fill="none" stroke="${accentHex}" stroke-opacity="0.12" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="640" height="360" fill="url(#bg)"/>
+            <rect width="640" height="360" fill="url(#grid)"/>
+            <g transform="translate(455, 72)">
+              <polygon points="48,8 88,30 48,52 8,30" fill="${accentHex}" opacity="0.9"/>
+              <polygon points="8,30 48,52 48,96 8,74" fill="#10b981" opacity="0.9"/>
+              <polygon points="88,30 48,52 48,96 88,74" fill="#064e3b" opacity="0.9"/>
+            </g>
+            <rect x="0" y="230" width="640" height="130" fill="#050806" opacity="0.76"/>
+            <rect x="32" y="252" width="145" height="26" rx="6" fill="${accentHex}" fill-opacity="0.2" stroke="${accentHex}" stroke-opacity="0.5"/>
+            <text x="104" y="269" text-anchor="middle" fill="#a7f3d0" font-family="monospace" font-size="12" font-weight="bold">${escapeXml(badgeText)}</text>
+            <text x="32" y="312" fill="#ffffff" font-family="sans-serif" font-size="26" font-weight="800">${escapeXml(safeTitle)}</text>
+          </svg>
+        `.trim();
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      }
+
+      function escapeXml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function normalizeAndValidateUrl(rawUrl) {
+        const trimmed = String(rawUrl || '').trim();
+        if (!trimmed) {
+          return { valid: true, url: '', hostLabel: '' };
+        }
+        const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
+        try {
+          const parsed = new URL(withProtocol);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            return { valid: false, url: '', hostLabel: '' };
+          }
+          const host = parsed.hostname.toLowerCase();
+          let hostLabel = host.replace(/^www\./, '');
+          if (host.includes('mediafire.com')) hostLabel = 'MediaFire';
+          else if (host.includes('drive.google.com') || host.includes('docs.google.com')) hostLabel = 'Google Drive';
+          else if (host.includes('dropbox.com')) hostLabel = 'Dropbox';
+          else if (host.includes('github.com') || host.includes('githubusercontent.com')) hostLabel = 'GitHub';
+          else if (host.includes('mega.nz') || host.includes('mega.io')) hostLabel = 'MEGA';
+          else if (host.includes('1drv.ms') || host.includes('onedrive.live.com')) hostLabel = 'OneDrive';
+          else if (host.includes('modrinth.com')) hostLabel = 'Modrinth';
+          else if (host.includes('curseforge.com')) hostLabel = 'CurseForge';
+
+          return { valid: true, url: parsed.toString(), hostLabel };
+        } catch {
+          return { valid: false, url: '', hostLabel: '' };
+        }
+      }
+
+      // App State — starts empty ([]) with zero mods; strict email verification required
+      // App State — starts empty ([]) with zero mods; direct Email + Password login/register
+      let addons = loadAddons();
+      let registeredUsers = loadUsers();
+      let adminSession = loadSession();
+      let authMode = 'login'; // 'login' | 'register'
+      let activeNav = 'home';
+      let activeCategory = 'all';
+      let searchQuery = '';
+      let sortBy = 'latest';
+
+      function loadUsers() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_USERS);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveUsers() {
+        try {
+          localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(registeredUsers));
+        } catch (err) {
+          console.error('Failed to save users:', err);
+        }
+      }
+
+      function loadAddons() {
+        let fromLocal = null;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_ADDONS);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              fromLocal = parsed;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load addons from localStorage:', err);
+        }
+
+        let fromWindowName = null;
+        try {
+          if (typeof window.name === 'string' && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+            const parsedWin = JSON.parse(window.name.slice(WINDOW_NAME_PREFIX.length));
+            if (parsedWin && Array.isArray(parsedWin.addons)) {
+              fromWindowName = parsedWin.addons;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to read addons from window.name backup:', err);
+        }
+
+        // Prefer non-empty localStorage; recover from window.name if localStorage was cleared/blocked
+        if (Array.isArray(fromLocal) && fromLocal.length > 0) {
+          return fromLocal;
+        }
+        if (Array.isArray(fromWindowName) && fromWindowName.length > 0) {
+          try {
+            localStorage.setItem(STORAGE_KEY_ADDONS, JSON.stringify(fromWindowName));
+          } catch {
+            // Ignore if localStorage is restricted
+          }
+          return fromWindowName;
+        }
+        return Array.isArray(fromLocal) ? fromLocal : [];
+      }
+
+      function syncWindowNameBackup() {
+        try {
+          const existingWin =
+            typeof window.name === 'string' && window.name.startsWith(WINDOW_NAME_PREFIX)
+              ? JSON.parse(window.name.slice(WINDOW_NAME_PREFIX.length))
+              : {};
+          const payload = {
+            addons: addons,
+            session: adminSession || existingWin.session || null
+          };
+          window.name = WINDOW_NAME_PREFIX + JSON.stringify(payload);
+        } catch {
+          // Ignore if window.name is too large or restricted
+        }
+      }
+
+      function saveAddons() {
+        let localOk = false;
+        try {
+          localStorage.setItem(STORAGE_KEY_ADDONS, JSON.stringify(addons));
+          localOk = true;
+        } catch (err) {
+          console.error('Failed to save addons to localStorage:', err);
+          // If quota exceeded (e.g., large cover image), try saving without large data-URI covers
+          try {
+            const lightweightAddons = addons.map((item) => ({
+              ...item,
+              coverUrl:
+                typeof item.coverUrl === 'string' && item.coverUrl.startsWith('data:')
+                  ? makeCoverSvg(item.name, String(item.category || 'ADDON').toUpperCase(), '#064e3b', '#050806', '#10b981')
+                  : item.coverUrl
+            }));
+            localStorage.setItem(STORAGE_KEY_ADDONS, JSON.stringify(lightweightAddons));
+            addons = lightweightAddons;
+            localOk = true;
+            showToast('រូបភាព Cover ធំពេក — បានរក្សា Mod ដោយប្រើរូប Cover ស្វ័យប្រវត្តិដើម្បីកុំឱ្យបាត់ពេល Refresh។');
+          } catch (fallbackErr) {
+            console.error('Fallback localStorage save failed:', fallbackErr);
+          }
+        }
+
+        syncWindowNameBackup();
+        lastStoragePersistOk = localOk;
+
+        if (!localOk) {
+          showToast('Storage warning: Could not persist changes in browser storage.', 'error');
+        }
+      }
+
+      function loadSession() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_SESSION);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.email) {
+              return parsed;
+            }
+          }
+        } catch {
+          // Ignore session read error
+        }
+        try {
+          if (typeof window.name === 'string' && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+            const parsedWin = JSON.parse(window.name.slice(WINDOW_NAME_PREFIX.length));
+            if (parsedWin && parsedWin.session && parsedWin.session.email) {
+              return parsedWin.session;
+            }
+          }
+        } catch {
+          // Ignore
+        }
+        return null;
+      }
+
+      function saveSession(session) {
+        try {
+          if (session && session.email) {
+            localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(session));
+          } else {
+            localStorage.removeItem(STORAGE_KEY_SESSION);
+          }
+        } catch (err) {
+          console.error('Session persistence error:', err);
+        }
+        syncWindowNameBackup();
+      }
+
+      function signInWithEmailPassword({ email, name, password, mode }) {
+        const cleanEmail = String(email || '').trim().toLowerCase();
+        const displayName = (name || '').trim() || (cleanEmail === AUTHORIZED_ADMIN_EMAIL ? 'YD Admin' : cleanEmail.split('@')[0]);
+
+        const idx = registeredUsers.findIndex((u) => u.email === cleanEmail);
+        const record = {
+          email: cleanEmail,
+          name: displayName,
+          password: password || (idx >= 0 ? registeredUsers[idx].password : ''),
+          updatedAt: new Date().toISOString()
+        };
+        if (idx >= 0) {
+          registeredUsers[idx] = { ...registeredUsers[idx], ...record };
+        } else {
+          registeredUsers.unshift(record);
+        }
+        saveUsers();
+
+        adminSession = {
+          email: cleanEmail,
+          name: displayName,
+          loggedInAt: new Date().toISOString()
+        };
+        saveSession(adminSession);
+
+        document.getElementById('admin-auth-error')?.classList.add('hidden');
+        document.getElementById('admin-login-form')?.reset();
+        document.getElementById('admin-register-form')?.reset();
+
+        if (cleanEmail === AUTHORIZED_ADMIN_EMAIL) {
+          showToast(mode === 'register' ? `បានចុះឈ្មោះ និងចូល Admin Studio (${cleanEmail})` : `បានចូល Admin Studio (${cleanEmail})`);
+        } else {
+          showToast(mode === 'register' ? `បានចុះឈ្មោះគណនី ${cleanEmail} ជោគជ័យ` : `បានចូលគណនី ${cleanEmail} ជោគជ័យ`);
+        }
+
+        renderAll();
+      }
+
+      function isAuthorizedAdmin() {
+        return !!(
+          adminSession &&
+          adminSession.email &&
+          adminSession.email.toLowerCase().trim() === AUTHORIZED_ADMIN_EMAIL
+        );
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        const styles = type === 'error'
+          ? 'bg-red-950/95 border-red-500/50 text-red-100'
+          : 'bg-deepmoss/95 border-emerald-400/50 text-emerald-50';
+
+        toast.className = `pointer-events-auto border backdrop-blur-md px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all ${styles}`;
+        toast.innerHTML = `
+          <span>${escapeHtml(message)}</span>
+          <button type="button" class="text-xs opacity-70 hover:opacity-100 font-bold" aria-label="Dismiss">✕</button>
+        `;
+
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          if (toast.isConnected) {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(8px)';
+            setTimeout(() => toast.remove(), 220);
+          }
+        }, 3600);
+      }
+
+      function formatNumber(num) {
+        return Number(num || 0).toLocaleString();
+      }
+
+      function navigateTo(navKey) {
+        activeNav = navKey;
+
+        if (navKey === 'home' || navKey === 'marketplace') {
+          activeCategory = 'all';
+        } else if (navKey === 'resource') {
+          activeCategory = 'Resource Pack';
+        } else if (navKey === 'behavior') {
+          activeCategory = 'Behavior Pack';
+        } else if (navKey === 'worlds') {
+          activeCategory = 'World';
+        }
+
+        const mobileDrawer = document.getElementById('mobile-nav-drawer');
+        const openIcon = document.getElementById('menu-open-icon');
+        const closeIcon = document.getElementById('menu-close-icon');
+        if (mobileDrawer && !mobileDrawer.classList.contains('hidden')) {
+          mobileDrawer.classList.add('hidden');
+          openIcon?.classList.remove('hidden');
+          closeIcon?.classList.add('hidden');
+        }
+
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function updateNavStyles() {
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const tabKey = btn.getAttribute('data-nav');
+          const isActive = tabKey === activeNav;
+          btn.className = btn.className
+            .replace(/\bbg-emerald-500\/20\b|\btext-emerald-300\b|\bborder-emerald-400\/50\b|\btext-emerald-200\/75\b|\bhover:text-white\b|\bborder-transparent\b|\bbg-deepmoss\/60\b|\bborder-emerald-500\/25\b/g, '')
+            .trim();
+
+          if (isActive) {
+            btn.classList.add('bg-emerald-500/20', 'text-emerald-300', 'border', 'border-emerald-400/50');
+          } else {
+            btn.classList.add('text-emerald-200/75', 'hover:text-white', 'border', 'border-transparent');
+          }
+        });
+
+        document.querySelectorAll('.filter-chip').forEach((chip) => {
+          const cat = chip.getAttribute('data-category');
+          const isSelected = cat === activeCategory;
+          chip.classList.remove(
+            'bg-emerald-500/25', 'text-emerald-200', 'border-emerald-400/60',
+            'bg-obsidian/80', 'text-emerald-200/70', 'border-emerald-500/20', 'hover:border-emerald-400/40'
+          );
+          if (isSelected) {
+            chip.classList.add('bg-emerald-500/25', 'text-emerald-200', 'border-emerald-400/60');
+          } else {
+            chip.classList.add('bg-obsidian/80', 'text-emerald-200/70', 'border-emerald-500/20', 'hover:border-emerald-400/40');
+          }
+        });
+      }
+
+      function createAddonCard(addon) {
+        const card = document.createElement('article');
+        card.className = 'glass-card overflow-hidden flex flex-col justify-between';
+
+        const categoryBadgeColor =
+          addon.category === 'Behavior Pack'
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
+            : addon.category === 'Resource Pack'
+            ? 'bg-teal-500/20 text-teal-200 border-teal-400/35'
+            : 'bg-green-500/20 text-green-300 border-green-400/35';
+
+        const isVideoMedia =
+          addon.mediaType === 'video' ||
+          (typeof addon.coverUrl === 'string' && addon.coverUrl.startsWith('data:video/'));
+
+        const mediaHtml = isVideoMedia
+          ? `
+              <video
+                src="${escapeHtml(addon.coverUrl)}"
+                class="w-full h-full object-cover"
+                autoplay
+                muted
+                loop
+                playsinline
+                controls
+              ></video>
+            `
+          : `
+              <img
+                src="${escapeHtml(addon.coverUrl)}"
+                alt="${escapeHtml(addon.name)}"
+                class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                loading="lazy"
+              />
+            `;
+
+        card.innerHTML = `
+          <div>
+            <div class="relative aspect-video w-full overflow-hidden bg-obsidian border-b border-emerald-500/15">
+              ${mediaHtml}
+              <div class="absolute top-3 left-3 flex items-center gap-1.5 pointer-events-none">
+                <span class="voxel-badge px-2.5 py-1 rounded-lg text-[11px] font-bold border backdrop-blur-md ${categoryBadgeColor}">
+                  ${escapeHtml(addon.category)}
+                </span>
+              </div>
+              <div class="absolute top-3 right-3 pointer-events-none">
+                <span class="voxel-badge px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-obsidian/85 text-emerald-200 border border-emerald-500/30">
+                  MC ${escapeHtml(addon.version)}
+                </span>
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-2.5">
+              <h3 class="text-base sm:text-lg font-extrabold text-white leading-snug">
+                ${escapeHtml(addon.name)}
+              </h3>
+              <p class="text-xs sm:text-sm text-emerald-100/70 line-clamp-2 leading-relaxed">
+                ${escapeHtml(addon.description)}
+              </p>
+            </div>
+          </div>
+
+          <div class="px-4 sm:px-5 pb-4 sm:pb-5 pt-2 flex items-center justify-between gap-3 border-t border-emerald-500/10">
+            <div class="flex items-center gap-2 text-xs font-mono text-emerald-200/75" title="Total Downloads">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+              </svg>
+              <span class="font-bold text-white">${formatNumber(addon.downloads)}</span>
+              ${addon.hostingLabel ? `<span class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[10px]">${escapeHtml(addon.hostingLabel)}</span>` : ''}
+            </div>
+
+            <button
+              type="button"
+              data-download-id="${escapeHtml(addon.id)}"
+              class="download-addon-btn btn-emerald px-4 py-2 rounded-xl text-xs font-extrabold text-white flex items-center gap-1.5 shrink-0"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" />
+              </svg>
+              <span>Download</span>
+            </button>
+          </div>
+        `;
+
+        return card;
+      }
+
+      function handleDownloadAddon(addonId) {
+        const target = addons.find((item) => item.id === addonId);
+        if (!target) return;
+
+        target.downloads = (Number(target.downloads) || 0) + 1;
+        saveAddons();
+
+        try {
+          if (target.externalUrl) {
+            window.open(target.externalUrl, '_blank', 'noopener,noreferrer');
+          } else {
+            const sampleContent = `YD ADDONS — Bedrock Pack Package\nAddon: ${target.name}\nCategory: ${target.category}\nVersion: ${target.version}\nPack File: ${target.fileName || 'package.mcaddon'}\n`;
+            const blob = new Blob([sampleContent], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = target.fileName || 'yd-addon-pack.mcaddon';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }
+        } catch {
+          // Ignore sandbox download restrictions
+        }
+
+        showToast(`Downloading "${target.name}" (${formatNumber(target.downloads)} downloads)`);
+        renderStorefront();
+        if (isAuthorizedAdmin()) {
+          renderAdminWorkspace();
+        }
+      }
+
+      function bindOpenAdminButtons() {
+        document.querySelectorAll('[data-open-admin]').forEach((btn) => {
+          btn.onclick = () => navigateTo('admin');
+        });
+      }
+
+      function renderStorefront() {
+        const publishedAddons = addons.filter((a) => a.published);
+        const totalDownloads = addons.reduce((acc, item) => acc + (Number(item.downloads) || 0), 0);
+
+        document.getElementById('stat-published-count').textContent = formatNumber(publishedAddons.length);
+        document.getElementById('stat-total-downloads').textContent = formatNumber(totalDownloads);
+
+        const heroBanner = document.getElementById('hero-banner');
+        const curatedSections = document.getElementById('home-curated-sections');
+        const filteredSection = document.getElementById('filtered-catalog-section');
+
+        const isDefaultHome =
+          activeNav === 'home' &&
+          activeCategory === 'all' &&
+          searchQuery.trim() === '' &&
+          sortBy === 'latest';
+
+        heroBanner.classList.toggle('hidden', activeNav !== 'home');
+
+        if (isDefaultHome) {
+          curatedSections.classList.remove('hidden');
+          filteredSection.classList.add('hidden');
+
+          const latestList = [...publishedAddons]
+            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+            .slice(0, 3);
+
+          const popularList = [...publishedAddons]
+            .sort((a, b) => (b.downloads || 0) - (a.downloads || 0))
+            .slice(0, 3);
+
+          const latestGrid = document.getElementById('latest-addons-grid');
+          const popularGrid = document.getElementById('popular-addons-grid');
+          const latestEmpty = document.getElementById('latest-empty-state');
+          const popularEmpty = document.getElementById('popular-empty-state');
+
+          latestGrid.innerHTML = '';
+          popularGrid.innerHTML = '';
+
+          if (latestList.length === 0) {
+            latestGrid.classList.add('hidden');
+            latestEmpty.classList.remove('hidden');
+          } else {
+            latestGrid.classList.remove('hidden');
+            latestEmpty.classList.add('hidden');
+            latestList.forEach((item) => latestGrid.appendChild(createAddonCard(item)));
+          }
+
+          if (popularList.length === 0) {
+            popularGrid.classList.add('hidden');
+            popularEmpty.classList.remove('hidden');
+          } else {
+            popularGrid.classList.remove('hidden');
+            popularEmpty.classList.add('hidden');
+            popularList.forEach((item) => popularGrid.appendChild(createAddonCard(item)));
+          }
+        } else {
+          curatedSections.classList.add('hidden');
+          filteredSection.classList.remove('hidden');
+
+          const q = searchQuery.trim().toLowerCase();
+          let results = publishedAddons.filter((item) => {
+            const matchesCat = activeCategory === 'all' || item.category === activeCategory;
+            const matchesSearch =
+              !q ||
+              item.name.toLowerCase().includes(q) ||
+              item.description.toLowerCase().includes(q) ||
+              item.category.toLowerCase().includes(q) ||
+              item.version.toLowerCase().includes(q);
+            return matchesCat && matchesSearch;
+          });
+
+          if (sortBy === 'popular') {
+            results.sort((a, b) => (b.downloads || 0) - (a.downloads || 0));
+          } else if (sortBy === 'name') {
+            results.sort((a, b) => a.name.localeCompare(b.name));
+          } else {
+            results.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          }
+
+          const headingMap = {
+            home: 'Filtered Addons',
+            marketplace: 'Addon Marketplace',
+            resource: 'Resource Packs',
+            behavior: 'Behavior Packs',
+            worlds: 'Worlds'
+          };
+          document.getElementById('catalog-heading').textContent =
+            activeCategory !== 'all' && activeNav === 'marketplace'
+              ? `${activeCategory}s`
+              : (headingMap[activeNav] || 'Addon Marketplace');
+
+          document.getElementById('catalog-result-count').textContent =
+            `${results.length} ${results.length === 1 ? 'mod' : 'mods'}`;
+
+          const grid = document.getElementById('catalog-addons-grid');
+          const emptyState = document.getElementById('empty-catalog-state');
+          grid.innerHTML = '';
+
+          if (results.length === 0) {
+            grid.classList.add('hidden');
+            emptyState.classList.remove('hidden');
+          } else {
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            results.forEach((item) => grid.appendChild(createAddonCard(item)));
+          }
+        }
+
+        bindOpenAdminButtons();
+
+        document.querySelectorAll('.download-addon-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            handleDownloadAddon(btn.getAttribute('data-download-id'));
+          });
+        });
+      }
+
+      function renderAdminSection() {
+        const isAdmin = isAuthorizedAdmin();
+        const isMember = !!(adminSession && adminSession.email && !isAdmin);
+        const sessionControls = document.getElementById('admin-session-controls');
+        const lockedPanel = document.getElementById('admin-locked-panel');
+        const workspace = document.getElementById('admin-workspace');
+        const statusDot = document.getElementById('admin-status-dot');
+
+        const loginForm = document.getElementById('admin-login-form');
+        const registerForm = document.getElementById('admin-register-form');
+        const memberBanner = document.getElementById('verified-member-banner');
+        const statusBadge = document.getElementById('auth-verification-status-badge');
+        const tabLogin = document.getElementById('auth-tab-login');
+        const tabRegister = document.getElementById('auth-tab-register');
+
+        if (isAdmin) {
+          statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          sessionControls.innerHTML = `
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-xs font-mono text-emerald-200">
+              Admin • ${escapeHtml(adminSession.email)}
+            </span>
+            <button id="admin-logout-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-obsidian hover:bg-deepmoss text-emerald-200 border border-emerald-500/30 transition-colors">
+              ចាកចេញ (Sign Out)
+            </button>
+          `;
+          document.getElementById('admin-logout-btn').addEventListener('click', () => {
+            adminSession = null;
+            saveSession(null);
+            showToast('បានចាកចេញពីគណនី Admin រួចរាល់។');
+            renderAll();
+          });
+
+          lockedPanel.classList.add('hidden');
+          workspace.classList.remove('hidden');
+          renderAdminWorkspace();
+          return;
+        }
+
+        workspace.classList.add('hidden');
+        lockedPanel.classList.remove('hidden');
+
+        if (isMember) {
+          statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          sessionControls.innerHTML = `
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-xs font-mono text-emerald-200">
+              ${escapeHtml(adminSession.email)}
+            </span>
+            <button id="header-member-logout-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-obsidian hover:bg-deepmoss text-emerald-200 border border-emerald-500/30 transition-colors">
+              ចាកចេញ
+            </button>
+          `;
+          document.getElementById('header-member-logout-btn')?.addEventListener('click', () => {
+            adminSession = null;
+            saveSession(null);
+            showToast('បានចាកចេញពីគណនី។');
+            renderAll();
+          });
+
+          statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          statusBadge.textContent = 'Logged In (Member)';
+
+          loginForm.classList.add('hidden');
+          registerForm.classList.add('hidden');
+          registerForm.classList.remove('grid');
+          memberBanner.classList.remove('hidden');
+          document.getElementById('member-session-email').textContent = adminSession.email;
+          return;
+        }
+
+        // Logged out state: show direct Email + Password Login or Register form
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse-soft';
+        sessionControls.innerHTML = `
+          <span class="px-3 py-1.5 rounded-xl bg-deepmoss/60 border border-emerald-500/25 text-xs font-mono text-emerald-200/80">
+            Email + Password
+          </span>
+        `;
+        memberBanner.classList.add('hidden');
+
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/35';
+        statusBadge.textContent = authMode === 'login' ? 'Email Login' : 'Email Register';
+
+        if (authMode === 'login') {
+          tabLogin.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition-all';
+          tabRegister.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-200/70 hover:text-white border border-transparent transition-all';
+          loginForm.classList.remove('hidden');
+          registerForm.classList.add('hidden');
+          registerForm.classList.remove('grid');
+        } else {
+          tabRegister.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition-all';
+          tabLogin.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-200/70 hover:text-white border border-transparent transition-all';
+          loginForm.classList.add('hidden');
+          registerForm.classList.remove('hidden');
+          registerForm.classList.add('grid');
+        }
+      }
+
+      function renderAdminWorkspace() {
+        const total = addons.length;
+        const published = addons.filter((a) => a.published).length;
+        const drafts = total - published;
+        const downloads = addons.reduce((sum, a) => sum + (Number(a.downloads) || 0), 0);
+
+        document.getElementById('admin-kpi-total').textContent = formatNumber(total);
+        document.getElementById('admin-kpi-published').textContent = formatNumber(published);
+        document.getElementById('admin-kpi-drafts').textContent = formatNumber(drafts);
+        document.getElementById('admin-kpi-downloads').textContent = formatNumber(downloads);
+
+        const tbody = document.getElementById('admin-addons-tbody');
+        const emptyTableState = document.getElementById('admin-empty-table-state');
+        const deleteAllBtn = document.getElementById('delete-all-mods-btn');
+        tbody.innerHTML = '';
+
+        if (total === 0) {
+          emptyTableState.classList.remove('hidden');
+          deleteAllBtn.disabled = true;
+          deleteAllBtn.classList.add('opacity-45', 'cursor-not-allowed');
+          return;
+        }
+
+        emptyTableState.classList.add('hidden');
+        deleteAllBtn.disabled = false;
+        deleteAllBtn.classList.remove('opacity-45', 'cursor-not-allowed');
+
+        const sorted = [...addons].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        sorted.forEach((addon) => {
+          const isVideoThumb =
+            addon.mediaType === 'video' ||
+            (typeof addon.coverUrl === 'string' && addon.coverUrl.startsWith('data:video/'));
+          const thumbHtml = isVideoThumb
+            ? `<video src="${escapeHtml(addon.coverUrl)}" class="w-14 h-9 rounded-lg object-cover border border-emerald-500/20 shrink-0" muted playsinline></video>`
+            : `<img src="${escapeHtml(addon.coverUrl)}" alt="${escapeHtml(addon.name)}" class="w-14 h-9 rounded-lg object-cover border border-emerald-500/20 shrink-0" />`;
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-deepmoss/25 transition-colors';
+          tr.innerHTML = `
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-3">
+                ${thumbHtml}
+                <div class="min-w-0">
+                  <p class="font-bold text-white truncate">${escapeHtml(addon.name)}</p>
+                  <p class="text-[11px] font-mono text-emerald-200/55 truncate">${escapeHtml(addon.externalUrl || addon.fileName || 'Bedrock Pack')}</p>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-xs font-semibold text-emerald-200">${escapeHtml(addon.category)}</td>
+            <td class="py-3 px-3 text-xs font-mono text-emerald-300">${escapeHtml(addon.version)}</td>
+            <td class="py-3 px-3 text-xs font-mono font-bold text-white">${formatNumber(addon.downloads)}</td>
+            <td class="py-3 px-3">
+              <button
+                type="button"
+                data-toggle-publish="${escapeHtml(addon.id)}"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition-colors ${
+                  addon.published
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40 hover:bg-emerald-500/25'
+                    : 'bg-amber-500/15 text-amber-200 border-amber-400/40 hover:bg-amber-500/25'
+                }"
+              >
+                ${addon.published ? 'Published' : 'Draft'}
+              </button>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-edit-id="${escapeHtml(addon.id)}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-deepmoss/80 hover:bg-deepmoss text-emerald-200 border border-emerald-500/30"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  data-delete-id="${escapeHtml(addon.id)}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-950/75 hover:bg-red-900 text-red-200 border border-red-500/35"
+                >
+                  Delete
+                </button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('[data-toggle-publish]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-toggle-publish');
+            const target = addons.find((a) => a.id === id);
+            if (!target) return;
+            target.published = !target.published;
+            saveAddons();
+            showToast(`"${target.name}" is now ${target.published ? 'Published' : 'Draft'}.`);
+            renderAll();
+          });
+        });
+
+        tbody.querySelectorAll('[data-edit-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openEditModal(btn.getAttribute('data-edit-id'));
+          });
+        });
+
+        tbody.querySelectorAll('[data-delete-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-delete-id');
+            const target = addons.find((a) => a.id === id);
+            if (!target) return;
+            addons = addons.filter((a) => a.id !== id);
+            saveAddons();
+            showToast(`Deleted "${target.name}".`, 'error');
+            renderAll();
+          });
+        });
+      }
+
+      function openEditModal(addonId) {
+        const target = addons.find((a) => a.id === addonId);
+        if (!target) return;
+        document.getElementById('edit-addon-id').value = target.id;
+        document.getElementById('edit-addon-name').value = target.name;
+        document.getElementById('edit-addon-category').value = target.category;
+        document.getElementById('edit-addon-version').value = target.version;
+        document.getElementById('edit-addon-description').value = target.description;
+        document.getElementById('edit-addon-external-url').value = target.externalUrl || '';
+
+        const modal = document.getElementById('edit-addon-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeEditModal() {
+        const modal = document.getElementById('edit-addon-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function renderAll() {
+        updateNavStyles();
+
+        const storefrontView = document.getElementById('storefront-view');
+        const adminView = document.getElementById('admin-view');
+
+        if (activeNav === 'admin') {
+          storefrontView.classList.add('hidden');
+          adminView.classList.remove('hidden');
+          renderAdminSection();
+        } else {
+          storefrontView.classList.remove('hidden');
+          adminView.classList.add('hidden');
+          renderStorefront();
+        }
+      }
+
+      function bindEvents() {
+        document.getElementById('brand-logo-btn')?.addEventListener('click', () => navigateTo('home'));
+        document.getElementById('hero-explore-btn')?.addEventListener('click', () => navigateTo('marketplace'));
+        document.getElementById('hero-admin-btn')?.addEventListener('click', () => navigateTo('admin'));
+        document.getElementById('see-all-latest-btn')?.addEventListener('click', () => navigateTo('marketplace'));
+
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetNav = btn.getAttribute('data-nav');
+            if (targetNav) navigateTo(targetNav);
+          });
+        });
+
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileDrawer = document.getElementById('mobile-nav-drawer');
+        const openIcon = document.getElementById('menu-open-icon');
+        const closeIcon = document.getElementById('menu-close-icon');
+        mobileMenuBtn?.addEventListener('click', () => {
+          const isHidden = mobileDrawer.classList.toggle('hidden');
+          openIcon?.classList.toggle('hidden', !isHidden);
+          closeIcon?.classList.toggle('hidden', isHidden);
+        });
+
+        document.querySelectorAll('.filter-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            activeCategory = chip.getAttribute('data-category') || 'all';
+            if (activeNav === 'home') {
+              activeNav = 'marketplace';
+            }
+            renderAll();
+          });
+        });
+
+        const searchInput = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        searchInput?.addEventListener('input', (e) => {
+          searchQuery = e.target.value || '';
+          clearSearchBtn.classList.toggle('hidden', searchQuery.trim() === '');
+          if (activeNav === 'home' && searchQuery.trim() !== '') {
+            activeNav = 'marketplace';
+          }
+          renderAll();
+        });
+
+        // Switch between Email Login and Email Register
+        const authError = document.getElementById('admin-auth-error');
+        const loginForm = document.getElementById('admin-login-form');
+        const emailInput = document.getElementById('admin-email-input');
+        const passwordInput = document.getElementById('admin-password-input');
+
+        document.getElementById('auth-tab-login')?.addEventListener('click', () => {
+          authMode = 'login';
+          authError.classList.add('hidden');
+          renderAdminSection();
+        });
+
+        document.getElementById('auth-tab-register')?.addEventListener('click', () => {
+          authMode = 'register';
+          authError.classList.add('hidden');
+          renderAdminSection();
+        });
+
+        // Direct Email + Password Login
+        loginForm?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const candidateEmail = (emailInput.value || '').trim().toLowerCase();
+          const candidatePass = passwordInput.value || '';
+
+          if (!candidateEmail || candidatePass.length < 6) {
+            authError.textContent = 'សូមបញ្ចូល Email និង Password (យ៉ាងហោចណាស់ 6 តួអក្សរ) ឱ្យត្រឹមត្រូវ។';
+            authError.classList.remove('hidden');
+            return;
+          }
+
+          const existingUser = registeredUsers.find((u) => u.email === candidateEmail);
+          if (existingUser && existingUser.password && existingUser.password !== candidatePass) {
+            authError.textContent = `ពាក្យសម្ងាត់មិនត្រឹមត្រូវសម្រាប់ ${candidateEmail}។`;
+            authError.classList.remove('hidden');
+            showToast('ពាក្យសម្ងាត់មិនត្រឹមត្រូវ។', 'error');
+            return;
+          }
+
+          signInWithEmailPassword({
+            email: candidateEmail,
+            name: existingUser ? existingUser.name : '',
+            password: candidatePass,
+            mode: 'login'
+          });
+        });
+
+        // Direct Email + Password Register
+        const registerForm = document.getElementById('admin-register-form');
+        registerForm?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const regName = (document.getElementById('register-name-input').value || '').trim();
+          const regEmail = (document.getElementById('register-email-input').value || '').trim().toLowerCase();
+          const regPass = document.getElementById('register-password-input').value || '';
+
+          if (!regEmail || regPass.length < 6) {
+            authError.textContent = 'សូមបញ្ចូល Email និង Password យ៉ាងហោចណាស់ 6 តួអក្សរដើម្បីចុះឈ្មោះ។';
+            authError.classList.remove('hidden');
+            return;
+          }
+
+          signInWithEmailPassword({
+            email: regEmail,
+            name: regName,
+            password: regPass,
+            mode: 'register'
+          });
+        });
+
+        // Member Banner Actions
+        document.getElementById('member-browse-btn')?.addEventListener('click', () => navigateTo('marketplace'));
+        document.getElementById('member-signout-btn')?.addEventListener('click', () => {
+          adminSession = null;
+          saveSession(null);
+          showToast('បានចាកចេញពីគណនី។');
+          renderAll();
+        });
+
+        clearSearchBtn?.addEventListener('click', () => {
+          searchQuery = '';
+          searchInput.value = '';
+          clearSearchBtn.classList.add('hidden');
+          renderAll();
+        });
+
+        document.getElementById('sort-select')?.addEventListener('change', (e) => {
+          sortBy = e.target.value;
+          if (activeNav === 'home' && sortBy !== 'latest') {
+            activeNav = 'marketplace';
+          }
+          renderAll();
+        });
+
+        document.getElementById('reset-filters-btn')?.addEventListener('click', () => {
+          activeCategory = 'all';
+          searchQuery = '';
+          sortBy = 'latest';
+          searchInput.value = '';
+          document.getElementById('sort-select').value = 'latest';
+          clearSearchBtn.classList.add('hidden');
+          renderAll();
+        });
+
+        document.getElementById('upload-cover-file')?.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) {
+            document.getElementById('cover-file-label').textContent = 'Default: Auto-generated voxel cover art (Supports Image & Video)';
+            return;
+          }
+          const kindLabel = file.type.startsWith('video/') ? 'Video' : 'Image';
+          document.getElementById('cover-file-label').textContent =
+            `${kindLabel}: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+        });
+
+        document.getElementById('upload-pack-file')?.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          document.getElementById('pack-file-label').textContent = file
+            ? `Selected: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`
+            : 'Optional if External Download URL is provided';
+        });
+
+        const hostingInput = document.getElementById('upload-external-url');
+        const hostBadge = document.getElementById('hosting-host-badge');
+        hostingInput?.addEventListener('input', () => {
+          const info = normalizeAndValidateUrl(hostingInput.value);
+          if (!hostingInput.value.trim()) {
+            hostBadge.classList.add('hidden');
+            hostBadge.textContent = '';
+          } else if (!info.valid) {
+            hostBadge.classList.remove('hidden');
+            hostBadge.textContent = 'Invalid URL';
+          } else {
+            hostBadge.classList.remove('hidden');
+            hostBadge.textContent = info.hostLabel || 'Hosting Link';
+          }
+        });
+
+        // Admin Upload Form with Progress Bar
+        const uploadForm = document.getElementById('admin-upload-form');
+        uploadForm?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!isAuthorizedAdmin()) {
+            showToast('Unauthorized action blocked.', 'error');
+            return;
+          }
+
+          const name = document.getElementById('upload-name').value.trim();
+          const category = document.getElementById('upload-category').value;
+          const version = document.getElementById('upload-version').value.trim() || '1.21.50+';
+          const rawExternalUrl = document.getElementById('upload-external-url').value.trim();
+          const description = document.getElementById('upload-description').value.trim();
+          const published = document.getElementById('upload-publish-checkbox').checked;
+          const coverFile = document.getElementById('upload-cover-file').files?.[0];
+          const packFile = document.getElementById('upload-pack-file').files?.[0];
+
+          const hostingCheck = normalizeAndValidateUrl(rawExternalUrl);
+          if (!hostingCheck.valid) {
+            showToast('សូមពិនិត្យលីង Hosting File ឱ្យត្រឹមត្រូវ (https://...).', 'error');
+            return;
+          }
+
+          if (!hostingCheck.url && !packFile) {
+            showToast('សូមបញ្ចូល File Hosting Link ឬជ្រើសរើស Pack File (.mcaddon/.mcpack/.mcworld/.zip)។', 'error');
+            return;
+          }
+
+          const submitBtn = document.getElementById('submit-upload-btn');
+          const progressWrapper = document.getElementById('upload-progress-wrapper');
+          const progressBar = document.getElementById('upload-progress-bar');
+          const progressPercent = document.getElementById('upload-progress-percent');
+          const progressStatus = document.getElementById('upload-progress-status');
+
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+          progressWrapper.classList.remove('hidden');
+          progressBar.style.width = '0%';
+          progressPercent.textContent = '0%';
+          progressStatus.textContent = 'Validating hosting link & media file...';
+
+          const finalizeUpload = (resolvedCoverUrl, resolvedMediaType = 'image') => {
+            let progress = 15;
+            const timer = setInterval(() => {
+              progress += Math.floor(Math.random() * 22) + 12;
+              if (progress >= 100) {
+                progress = 100;
+                clearInterval(timer);
+                progressBar.style.width = '100%';
+                progressPercent.textContent = '100%';
+                progressStatus.textContent = 'Saved to YD Addons catalog!';
+
+                const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'bedrock-pack';
+                const ext =
+                  category === 'World'
+                    ? '.mcworld'
+                    : category === 'Resource Pack'
+                    ? '.mcpack'
+                    : '.mcaddon';
+
+                const newAddon = {
+                  id: 'addon-' + Date.now(),
+                  name,
+                  category,
+                  version,
+                  description,
+                  downloads: 0,
+                  published,
+                  fileName: packFile ? packFile.name : `${slug}${ext}`,
+                  externalUrl: hostingCheck.url,
+                  hostingLabel: hostingCheck.hostLabel || (packFile ? 'Direct File' : ''),
+                  createdAt: new Date().toISOString(),
+                  coverUrl: resolvedCoverUrl,
+                  mediaType: resolvedMediaType
+                };
+
+                addons.unshift(newAddon);
+                saveAddons();
+
+                setTimeout(() => {
+                  uploadForm.reset();
+                  hostBadge.classList.add('hidden');
+                  hostBadge.textContent = '';
+                  document.getElementById('upload-version').value = '1.21.50+';
+                  document.getElementById('upload-publish-checkbox').checked = true;
+                  document.getElementById('cover-file-label').textContent = 'Default: Auto-generated voxel cover art (Supports Image & Video)';
+                  document.getElementById('pack-file-label').textContent = 'Optional if External Download URL is provided';
+                  progressWrapper.classList.add('hidden');
+                  submitBtn.disabled = false;
+                  submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+
+                  showToast(`បានរក្សាទុក "${name}" រួចរាល់!`);
+                  renderAll();
+                }, 420);
+              } else {
+                progressBar.style.width = `${progress}%`;
+                progressPercent.textContent = `${progress}%`;
+                progressStatus.textContent =
+                  progress < 55 ? 'Processing image/video & hosting link...' : 'Indexing version & download counter...';
+              }
+            }, 130);
+          };
+
+          if (coverFile) {
+            const isVideo = coverFile.type.startsWith('video/');
+            const reader = new FileReader();
+            reader.onload = () => {
+              const dataUrl = String(reader.result || '');
+              const maxDataUrlLen = isVideo ? 1800000 : 650000;
+              if (dataUrl.length > maxDataUrlLen) {
+                showToast(
+                  isVideo
+                    ? 'វីដេអូធំពេកសម្រាប់រក្សាទុកក្នុង Browser — បានប្រើរូប Cover ស្វ័យប្រវត្តិជំនួស។'
+                    : 'រូបភាពធំពេក — បានប្រើរូប Cover ស្វ័យប្រវត្តិជំនួស។'
+                );
+                finalizeUpload(makeCoverSvg(name, category.toUpperCase(), '#064e3b', '#050806', '#10b981'), 'image');
+              } else {
+                finalizeUpload(dataUrl, isVideo ? 'video' : 'image');
+              }
+            };
+            reader.onerror = () =>
+              finalizeUpload(makeCoverSvg(name, category.toUpperCase(), '#064e3b', '#050806', '#10b981'), 'image');
+            reader.readAsDataURL(coverFile);
+          } else {
+            finalizeUpload(makeCoverSvg(name, category.toUpperCase(), '#064e3b', '#050806', '#10b981'), 'image');
+          }
+        });
+
+        // Delete All Mods Action (Admin)
+        document.getElementById('delete-all-mods-btn')?.addEventListener('click', () => {
+          if (!isAuthorizedAdmin()) {
+            showToast('Unauthorized action blocked.', 'error');
+            return;
+          }
+          if (addons.length === 0) {
+            showToast('Catalog already has 0 mods.');
+            return;
+          }
+          const count = addons.length;
+          addons = [];
+          saveAddons();
+          showToast(`Deleted all ${count} ${count === 1 ? 'mod' : 'mods'}. Catalog is now empty.`, 'error');
+          renderAll();
+        });
+
+        // Edit Modal Form Submit & Close
+        document.getElementById('edit-addon-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!isAuthorizedAdmin()) return;
+          const id = document.getElementById('edit-addon-id').value;
+          const target = addons.find((a) => a.id === id);
+          if (!target) return;
+
+          const updatedLinkCheck = normalizeAndValidateUrl(document.getElementById('edit-addon-external-url').value);
+          if (!updatedLinkCheck.valid) {
+            showToast('Invalid File Hosting Link.', 'error');
+            return;
+          }
+
+          target.name = document.getElementById('edit-addon-name').value.trim();
+          target.category = document.getElementById('edit-addon-category').value;
+          target.version = document.getElementById('edit-addon-version').value.trim();
+          target.description = document.getElementById('edit-addon-description').value.trim();
+          target.externalUrl = updatedLinkCheck.url;
+          if (updatedLinkCheck.hostLabel) {
+            target.hostingLabel = updatedLinkCheck.hostLabel;
+          }
+
+          saveAddons();
+          closeEditModal();
+          showToast(`Updated "${target.name}".`);
+          renderAll();
+        });
+
+        document.getElementById('close-edit-modal-btn')?.addEventListener('click', closeEditModal);
+        document.getElementById('cancel-edit-modal-btn')?.addEventListener('click', closeEditModal);
+        document.getElementById('edit-addon-modal')?.addEventListener('click', (e) => {
+          if (e.target.id === 'edit-addon-modal') closeEditModal();
+        });
+
+        window.addEventListener('beforeunload', () => {
+          saveAddons();
+          saveSession(adminSession);
+        });
+      }
+
+      bindEvents();
+      syncWindowNameBackup();
+      renderAll();
+      if (!lastStoragePersistOk) {
+        showToast('ពិនិត្យ Browser Storage ដើម្បីរក្សា Mod ពេល Refresh។', 'error');
+      }
+    })();
+  </script>
+</body>
+</html>
